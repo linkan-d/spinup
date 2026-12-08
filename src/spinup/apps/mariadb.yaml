@@ -1,0 +1,39 @@
+id: mariadb
+name: MariaDB
+category: Database
+description: Community-developed, MySQL-compatible relational database.
+icon: MDB
+color: "#c0765a"
+docs: https://hub.docker.com/_/mariadb
+versions: ["11.4", "11", "10.11"]
+fields:
+  - { key: MARIADB_DATABASE, label: Database name, default: app, pattern: "[a-zA-Z_][a-zA-Z0-9_]{0,63}", help: "Letters, digits and _ only." }
+  - { key: MARIADB_USER, label: Username, default: app, pattern: "[a-zA-Z_][a-zA-Z0-9_]{0,79}", help: "Letters, digits and _ only." }
+  - { key: MARIADB_PASSWORD, label: User password, secret: true, generate: true }
+  - { key: MARIADB_ROOT_PASSWORD, label: Root password, secret: true, generate: true }
+ports:
+  - { key: PORT, label: MariaDB port, default: 3307 }
+compose:
+  services:
+    mariadb:
+      image: mariadb:${VERSION}
+      restart: unless-stopped
+      environment:
+        MARIADB_DATABASE: ${MARIADB_DATABASE}
+        MARIADB_USER: ${MARIADB_USER}
+        MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+        MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      ports: ["${BIND}:${PORT}:3306"]
+      volumes: ["data:/var/lib/mysql"]
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 5s
+        retries: 40
+        start_period: 10s
+  volumes:
+    data: {}
+outputs:
+  - { label: Connection URL, value: "mysql://${MARIADB_USER}:${MARIADB_PASSWORD}@localhost:${PORT}/${MARIADB_DATABASE}", secret: true }
+  - { label: mariadb shell, value: "docker compose exec mariadb mariadb -u${MARIADB_USER} -p ${MARIADB_DATABASE}" }
+  - { label: Root password, value: "${MARIADB_ROOT_PASSWORD}", secret: true }

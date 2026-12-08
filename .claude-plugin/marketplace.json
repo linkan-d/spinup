@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "spinup",
+  "description": "spinup: one-click and one-sentence Docker apps for local development.",
+  "owner": {
+    "name": "Linkan Dash"
+  },
+  "plugins": [
+    {
+      "name": "spinup",
+      "description": "Ask Claude to set up PostgreSQL, MySQL, MariaDB, MongoDB, Redis, RabbitMQ, Nginx, Grafana, ready-wired stacks or a Windows VM in Docker. Validated, health-checked, localhost-only by default, with a web dashboard included.",
+      "source": "./",
+      "category": "development",
+      "homepage": "https://github.com/linkan-d/spinup"
+    }
+  ]
+}

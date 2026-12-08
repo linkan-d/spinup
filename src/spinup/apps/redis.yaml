@@ -1,0 +1,32 @@
+id: redis
+name: Redis
+category: Cache
+description: In-memory data store for caching, queues and pub/sub. Password-protected, with persistence on.
+icon: RD
+color: "#e5483e"
+docs: https://hub.docker.com/_/redis
+versions: ["8", "7.4", "7.2"]
+fields:
+  - { key: REDIS_PASSWORD, label: Password, secret: true, generate: true, help: "Leave empty to generate a strong password." }
+ports:
+  - { key: PORT, label: Redis port, default: 6379 }
+compose:
+  services:
+    redis:
+      image: redis:${VERSION}
+      restart: unless-stopped
+      command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes"]
+      environment:
+        REDISCLI_AUTH: ${REDIS_PASSWORD}
+      ports: ["${BIND}:${PORT}:6379"]
+      volumes: ["data:/data"]
+      healthcheck:
+        test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+        interval: 3s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data: {}
+outputs:
+  - { label: Connection URL, value: "redis://:${REDIS_PASSWORD}@localhost:${PORT}", secret: true }
+  - { label: redis-cli, value: "docker compose exec redis redis-cli" }

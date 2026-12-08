@@ -1,0 +1,37 @@
+id: postgres
+name: PostgreSQL
+category: Database
+description: The world's most advanced open source relational database.
+icon: PG
+color: "#4f8fdc"
+docs: https://hub.docker.com/_/postgres
+versions: ["18", "17", "16"]
+fields:
+  - { key: POSTGRES_USER, label: Username, default: app, pattern: "[a-zA-Z_][a-zA-Z0-9_]{0,62}", help: "Letters, digits and _ only." }
+  - { key: POSTGRES_PASSWORD, label: Password, secret: true, generate: true, help: "Leave empty to generate a strong password." }
+  - { key: POSTGRES_DB, label: Database name, default: app, pattern: "[a-zA-Z_][a-zA-Z0-9_]{0,62}", help: "Letters, digits and _ only." }
+ports:
+  - { key: PORT, label: PostgreSQL port, default: 5432 }
+compose:
+  services:
+    postgres:
+      image: postgres:${VERSION}
+      restart: unless-stopped
+      environment:
+        POSTGRES_USER: ${POSTGRES_USER}
+        POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+        POSTGRES_DB: ${POSTGRES_DB}
+      ports: ["${BIND}:${PORT}:5432"]
+      volumes: ["data:/var/lib/postgresql"]
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+        interval: 3s
+        timeout: 5s
+        retries: 30
+        start_period: 5s
+  volumes:
+    data: {}
+outputs:
+  - { label: Connection URL, value: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:${PORT}/${POSTGRES_DB}", secret: true }
+  - { label: psql, value: "docker compose exec postgres psql -U ${POSTGRES_USER} -d ${POSTGRES_DB}" }
+  - { label: Password, value: "${POSTGRES_PASSWORD}", secret: true }

@@ -1,0 +1,39 @@
+id: mysql
+name: MySQL
+category: Database
+description: Popular open source relational database by Oracle.
+icon: MY
+color: "#f29111"
+docs: https://hub.docker.com/_/mysql
+versions: ["8.4", "9", "8.0"]
+fields:
+  - { key: MYSQL_DATABASE, label: Database name, default: app, pattern: "[a-zA-Z_][a-zA-Z0-9_]{0,63}", help: "Letters, digits and _ only." }
+  - { key: MYSQL_USER, label: Username, default: app, pattern: "[a-zA-Z_][a-zA-Z0-9_]{0,31}", help: "Letters, digits and _ only (not 'root')." }
+  - { key: MYSQL_PASSWORD, label: User password, secret: true, generate: true }
+  - { key: MYSQL_ROOT_PASSWORD, label: Root password, secret: true, generate: true }
+ports:
+  - { key: PORT, label: MySQL port, default: 3306 }
+compose:
+  services:
+    mysql:
+      image: mysql:${VERSION}
+      restart: unless-stopped
+      environment:
+        MYSQL_DATABASE: ${MYSQL_DATABASE}
+        MYSQL_USER: ${MYSQL_USER}
+        MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+        MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      ports: ["${BIND}:${PORT}:3306"]
+      volumes: ["data:/var/lib/mysql"]
+      healthcheck:
+        test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+        interval: 5s
+        timeout: 5s
+        retries: 40
+        start_period: 20s
+  volumes:
+    data: {}
+outputs:
+  - { label: Connection URL, value: "mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@localhost:${PORT}/${MYSQL_DATABASE}", secret: true }
+  - { label: mysql shell, value: "docker compose exec mysql mysql -u${MYSQL_USER} -p ${MYSQL_DATABASE}" }
+  - { label: Root password, value: "${MYSQL_ROOT_PASSWORD}", secret: true }

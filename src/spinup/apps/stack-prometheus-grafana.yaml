@@ -1,0 +1,66 @@
+id: stack-prometheus-grafana
+name: Prometheus + Grafana
+category: Stack
+description: Metrics collection with Prometheus, and Grafana with Prometheus already added as a data source.
+icon: P+G
+color: "#e6522c"
+docs: https://prometheus.io/docs/prometheus/latest/installation/
+versions: ["latest"]
+fields:
+  - { key: GF_SECURITY_ADMIN_USER, label: Grafana admin username, default: admin, pattern: "[a-zA-Z0-9_.-]{1,64}", help: "Letters, digits, ., - and _ only." }
+  - { key: GF_SECURITY_ADMIN_PASSWORD, label: Grafana admin password, secret: true, generate: true }
+ports:
+  - { key: PROM_PORT, label: Prometheus port, default: 9090 }
+  - { key: GRAFANA_PORT, label: Grafana port, default: 3000 }
+files:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+    scrape_configs:
+      - job_name: prometheus
+        static_configs: [{ targets: ["localhost:9090"] }]
+      - job_name: grafana
+        static_configs: [{ targets: ["grafana:3000"] }]
+  grafana-datasource.yml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus:9090
+        isDefault: true
+compose:
+  services:
+    prometheus:
+      image: prom/prometheus:${VERSION}
+      restart: unless-stopped
+      ports: ["${BIND}:${PROM_PORT}:9090"]
+      volumes: ["prom-data:/prometheus", "./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+      healthcheck:
+        test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9090/-/healthy || exit 1"]
+        interval: 5s
+        timeout: 5s
+        retries: 20
+    grafana:
+      image: grafana/grafana:latest
+      restart: unless-stopped
+      depends_on:
+        prometheus: { condition: service_healthy }
+      environment:
+        GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER}
+        GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD}
+      ports: ["${BIND}:${GRAFANA_PORT}:3000"]
+      volumes: ["grafana-data:/var/lib/grafana", "./grafana-datasource.yml:/etc/grafana/provisioning/datasources/spinup.yml:ro"]
+      healthcheck:
+        test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1"]
+        interval: 5s
+        timeout: 5s
+        retries: 30
+        start_period: 10s
+  volumes:
+    prom-data: {}
+    grafana-data: {}
+outputs:
+  - { label: Grafana, value: "http://localhost:${GRAFANA_PORT}", link: true }
+  - { label: Prometheus, value: "http://localhost:${PROM_PORT}", link: true }
+  - { label: Grafana login, value: "${GF_SECURITY_ADMIN_USER} / ${GF_SECURITY_ADMIN_PASSWORD}", secret: true }

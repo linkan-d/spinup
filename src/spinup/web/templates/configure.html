@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}{{ tpl.name }}{% endblock %}
+{% block crumbs %}<a href="/">Catalog</a><span class="sep">/</span><b>{{ tpl.name }}</b>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="card-head" style="--tone: {{ tpl.color }}">
+    <div class="badge-icon">{{ tpl.icon or tpl.name[:2] }}</div>
+    <div>
+      <h1>{{ tpl.name }}</h1>
+      <p>{{ tpl.description }} {% if tpl.docs %}<a href="{{ tpl.docs }}" target="_blank" rel="noopener">Docs ↗</a>{% endif %}</p>
+    </div>
+  </div>
+</div>
+
+{% if tpl.notes %}
+  <div class="banner info"><div class="grow"><b>Before you start:</b> <span class="muted">{{ tpl.notes }}</span></div></div>
+{% endif %}
+{% if tpl.min_memory_gb and docker.running and docker.mem_gb < tpl.min_memory_gb %}
+  <div class="banner warn"><div class="grow"><b>Docker has {{ docker.mem_gb }} GB of memory; {{ tpl.name }} needs at least {{ '%g' % tpl.min_memory_gb }} GB.</b>
+    <span class="muted">Raise it in Docker Desktop → Settings → Resources → Memory.</span></div></div>
+{% endif %}
+
+<form id="cfg" data-template="{{ tpl.id }}" onsubmit="return false">
+<div class="split">
+  <div class="stack-v">
+    <div class="panel">
+      <div class="panel-head"><h2>General</h2></div>
+      <div class="panel-body form-grid">
+        <label class="f">Project name
+          <input type="text" name="project" value="{{ default_project }}" autocomplete="off" spellcheck="false">
+          <span class="hint">Used for the folder and container names.</span>
+          <span class="err" data-err="project"></span>
+        </label>
+        <label class="f">Version (image tag)
+          <input type="text" name="version" value="{{ tpl.versions[0] }}" list="versions" autocomplete="off" spellcheck="false">
+          <datalist id="versions">{% for v in tpl.versions %}<option value="{{ v }}">{% endfor %}</datalist>
+          <span class="hint">Pick a suggestion or type any tag.</span>
+          <span class="err" data-err="version"></span>
+        </label>
+      </div>
+    </div>
+
+    {% if tpl.ports %}
+    <div class="panel">
+      <div class="panel-head"><h2>Network</h2></div>
+      <div class="panel-body form-grid">
+        {% for p in tpl.ports %}
+        <label class="f">{{ p.label }}
+          <input type="number" name="port:{{ p.key }}" value="{{ suggested_ports[p.key] }}" min="1" max="65535">
+          <span class="hint">{{ p.help or ('Default ' ~ p.default) }}</span>
+          <span class="err" data-err="{{ p.key }}"></span>
+        </label>
+        {% endfor %}
+        <label class="toggle full">
+          <input type="checkbox" name="expose">
+          <span>Expose on my network <span class="dim">(bind to 0.0.0.0 instead of 127.0.0.1; only do this on trusted networks)</span></span>
+        </label>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if tpl.fields %}
+    <div class="panel">
+      <div class="panel-head"><h2>Settings</h2></div>
+      <div class="panel-body form-grid">
+        {% for f in tpl.fields %}
+        <label class="f {{ 'full' if f.type == 'folder' or (f.secret and loop.last and loop.length is odd) }}">{{ f.label }}{% if f.optional %} <span class="dim">(optional)</span>{% endif %}
+          {% if f.choices %}
+            <select name="field:{{ f.key }}">
+              {% for c in f.choices %}<option value="{{ c }}" {{ 'selected' if c == f.default }}>{{ c }}</option>{% endfor %}
+            </select>
+          {% elif f.type == 'folder' %}
+            <input type="text" name="field:{{ f.key }}" value="{{ f.default|replace('{project}', default_project) }}"
+                   autocomplete="off" spellcheck="false" class="mono">
+          {% elif f.secret %}
+            <div class="input-row">
+              <input type="password" name="field:{{ f.key }}" value="{{ f.default }}" autocomplete="new-password"
+                     placeholder="{{ 'Auto-generate' if f.generate else '' }}">
+              <button type="button" class="btn sm ghost" onclick="togglePw(this)" title="Show/hide">👁</button>
+            </div>
+          {% else %}
+            <input type="text" name="field:{{ f.key }}" value="{{ f.default }}" autocomplete="off" spellcheck="false">
+          {% endif %}
+          {% if f.help %}<span class="hint">{{ f.help }}</span>{% endif %}
+          <span class="err" data-err="{{ f.key }}"></span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if tpl.permissions %}
+    <div class="panel perm">
+      <div class="panel-head"><h2>⚠ Advanced permissions</h2></div>
+      <div class="panel-body">
+        <p class="muted" style="margin-top:0">This app needs more access than a normal container:</p>
+        <ul>{% for key, text in tpl.permission_details() %}<li><code>{{ key }}</code>: {{ text }}</li>{% endfor %}</ul>
+        <label class="toggle"><input type="checkbox" name="accept_permissions">
+          <span>I understand and want to allow these permissions</span></label>
+        <span class="err" data-err="permissions"></span>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="panel" style="position: sticky; top: 76px;">
+    <div class="panel-head">
+      <h2>Preview</h2>
+      <div class="tabs" id="ptabs">
+        <button type="button" class="tab active" data-tab="compose">docker-compose.yml</button>
+        <button type="button" class="tab" data-tab="env">.env</button>
+        {% for name in tpl.files %}<button type="button" class="tab" data-tab="file:{{ name }}">{{ name }}</button>{% endfor %}
+        <button type="button" class="tab" data-tab="commands">Commands</button>
+      </div>
+    </div>
+    <pre class="code" id="preview">Loading…</pre>
+  </div>
+</div>
+
+<div class="actionbar">
+  <span class="note" id="note">Ports bind to 127.0.0.1. Passwords left empty are generated.</span>
+  <a class="btn ghost" href="/">Cancel</a>
+  <button type="button" class="btn primary" id="install" {{ 'disabled' if not docker.running }}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
+    Install {{ tpl.name }}
+  </button>
+</div>
+</form>
+{% endblock %}
+{% block scripts %}<script>initConfigure();</script>{% endblock %}

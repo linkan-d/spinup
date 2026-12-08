@@ -1,0 +1,68 @@
+id: vm-windows
+name: Windows (virtual machine)
+category: Virtual machine
+description: >-
+  A full Windows desktop running as a virtual machine inside a container (QEMU, via the
+  open source dockur project). Use it in your browser or over Remote Desktop.
+icon: WIN
+color: "#3d8bfd"
+docs: https://github.com/dockur/windows
+versions: ["latest"]
+permissions: [net_admin, host_folder]
+min_memory_gb: 6
+wait_timeout: 300
+notes: >-
+  Windows is downloaded from Microsoft on the first start (several GB), then installs itself.
+  That can take 30-90 minutes on macOS, where hardware acceleration (KVM) isn't available and the
+  VM is emulated in software, so expect it to feel slow. On Apple Silicon / ARM only versions 11
+  and 10 are available. To reuse an existing install, point the storage folder at its folder
+  (stop the old container first). You are responsible for having a valid Windows license.
+fields:
+  - key: WINDOWS_VERSION
+    label: Windows version
+    default: "11"
+    choices: ["11", "10", "11l", "10l", "11e", "2025", "2022"]
+    help: "11/10 = Pro, 11l/10l = LTSC, 11e = Enterprise, 2025/2022 = Server (x64 only)."
+  - { key: RAM_SIZE, label: Memory, default: 4G, pattern: "[1-9][0-9]?G", help: "e.g. 4G. Must fit inside Docker's memory limit." }
+  - { key: CPU_CORES, label: CPU cores, default: "2", pattern: "[1-9][0-9]?", help: "Number of virtual CPUs." }
+  - { key: DISK_SIZE, label: Disk size, default: 64G, pattern: "[1-9][0-9]{1,3}G", help: "Maximum size; the disk file grows as it fills." }
+  - key: STORAGE
+    label: Storage folder
+    type: folder
+    default: "~/spinup-storage/{project}"
+    help: "Where the Windows disk lives on your computer. Must be inside your home folder."
+  - { key: USERNAME, label: Windows username, default: Docker, pattern: "[A-Za-z0-9_.-]{1,20}", help: "Only used on first install." }
+  - { key: PASSWORD, label: Windows password, secret: true, generate: true, help: "Only used on first install. Leave empty to generate." }
+ports:
+  - { key: WEB_PORT, label: Browser viewer port, default: 8006 }
+  - { key: RDP_PORT, label: Remote Desktop port, default: 3389 }
+compose:
+  services:
+    windows:
+      image: dockurr/windows:${VERSION}
+      environment:
+        VERSION: ${WINDOWS_VERSION}
+        RAM_SIZE: ${RAM_SIZE}
+        CPU_CORES: ${CPU_CORES}
+        DISK_SIZE: ${DISK_SIZE}
+        USERNAME: ${USERNAME}
+        PASSWORD: ${PASSWORD}
+        KVM: "N"
+      cap_add: [NET_ADMIN]
+      ports:
+        - "${BIND}:${WEB_PORT}:8006"
+        - "${BIND}:${RDP_PORT}:3389/tcp"
+        - "${BIND}:${RDP_PORT}:3389/udp"
+      volumes: ["${STORAGE}:/storage"]
+      stop_grace_period: 2m
+      healthcheck:
+        test: ["CMD-SHELL", "curl -fs -o /dev/null http://127.0.0.1:8006/ || exit 1"]
+        interval: 5s
+        timeout: 5s
+        retries: 30
+        start_period: 10s
+outputs:
+  - { label: Browser viewer, value: "http://localhost:${WEB_PORT}", link: true }
+  - { label: Remote Desktop, value: "localhost:${RDP_PORT}" }
+  - { label: Windows login, value: "${USERNAME} / ${PASSWORD}", secret: true }
+  - { label: Storage folder, value: "${STORAGE}" }

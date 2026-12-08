@@ -1,0 +1,27 @@
+id: nginx
+name: Nginx
+category: Web
+description: Fast web server. Serves the files in its html volume. Use the Alpine tags.
+icon: NX
+color: "#2ea44f"
+docs: https://hub.docker.com/_/nginx
+versions: ["stable-alpine", "alpine", "mainline-alpine"]
+ports:
+  - { key: PORT, label: HTTP port, default: 8080 }
+compose:
+  services:
+    nginx:
+      image: nginx:${VERSION}
+      restart: unless-stopped
+      ports: ["${BIND}:${PORT}:80"]
+      volumes: ["html:/usr/share/nginx/html"]
+      healthcheck:
+        test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
+        interval: 3s
+        timeout: 3s
+        retries: 20
+  volumes:
+    html: {}
+outputs:
+  - { label: Website, value: "http://localhost:${PORT}", link: true }
+  - { label: Shell, value: "docker compose exec nginx sh" }

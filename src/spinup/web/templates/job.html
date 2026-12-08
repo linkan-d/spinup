@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }}{% endblock %}
+{% block crumbs %}<a href="/installed">Installed</a><span class="sep">/</span><a href="/installed/{{ job.project }}">{{ job.project }}</a><span class="sep">/</span><b>{{ job.title }}</b>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ job.title }}</h1>
+    <p>Project <span class="mono">{{ job.project }}</span></p>
+  </div>
+  <span class="status {{ job.status }}" id="job-status">{{ job.status }}</span>
+</div>
+
+{% if job.kind == 'install' %}
+<div class="steps" id="steps">
+  {% for s in steps %}
+  <div class="s" data-step="{{ s }}"><span class="n">{{ loop.index }}</span>
+    {{ {'validate': 'Validate', 'pull': 'Pull images', 'start': 'Start & health check', 'ready': 'Ready'}[s] }}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="panel" id="result" hidden style="margin-bottom: 18px;">
+  <div class="panel-head"><h2>Connection details</h2>
+    <a class="btn primary sm" href="/installed/{{ job.project }}">Open project →</a></div>
+  <div class="panel-body" id="outputs"></div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2>Live log</h2>
+    <label class="toggle" style="font-size:12px"><input type="checkbox" id="follow" checked> Follow</label></div>
+  <div class="terminal" id="term"></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>initJob({{ job.id|tojson }}, {{ job.project|tojson }}, {{ job.kind|tojson }});</script>{% endblock %}

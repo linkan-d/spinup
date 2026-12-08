@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Catalog{% endblock %}
+{% block crumbs %}<b>Catalog</b>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>App catalog</h1>
+    <p>Pick an app, set a few options, and spinup pulls it, starts it, and waits until it's ready.</p>
+  </div>
+  <div class="muted">{{ templates|length }} templates</div>
+</div>
+
+{% if errors %}
+  <div class="banner warn">
+    <div class="grow"><b>{{ errors|length }} template(s) were skipped because they failed validation:</b>
+      {% for path, err in errors.items() %}<div class="mono dim">{{ path }}: {{ err|truncate(200) }}</div>{% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+<div class="toolbar">
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input type="search" id="q" placeholder="Search apps…" autofocus>
+  </div>
+  <button class="chip active" data-cat="">All</button>
+  {% for c in categories %}<button class="chip" data-cat="{{ c }}">{{ c }}</button>{% endfor %}
+</div>
+
+<div class="grid" id="grid">
+  {% for t in templates %}
+  <a class="card" href="/apps/{{ t.id }}" style="--tone: {{ t.color }}"
+     data-cat="{{ t.category }}" data-text="{{ (t.name ~ ' ' ~ t.description ~ ' ' ~ t.category)|lower }}">
+    <div class="card-head">
+      <div class="badge-icon">{{ t.icon or t.name[:2] }}</div>
+      <div>
+        <h3>{{ t.name }}</h3>
+        <span class="tag {{ 'stack' if t.is_stack }}">{{ t.category }}</span>
+        {% if t.source == 'user' %}<span class="tag">custom</span>{% endif %}
+        {% if t.advanced %}<span class="tag adv" title="Needs extra permissions">advanced</span>{% endif %}
+      </div>
+    </div>
+    <div class="desc">{{ t.description }}</div>
+    <div class="card-foot">
+      <span class="mono">{{ t.services|length }} service{{ 's' if t.services|length > 1 }} · {{ t.versions[0] }}</span>
+      <span class="go">Configure →</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+<div class="empty" id="no-results" hidden><h2>No apps match</h2>Try another search, or add your own template in <code>~/.spinup/apps/</code>.</div>
+{% endblock %}
+{% block scripts %}<script>initCatalog();</script>{% endblock %}

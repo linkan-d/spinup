@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block crumbs %}<a href="/installed">Installed</a><span class="sep">/</span><b>{{ p.name }}</b>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="card-head" style="--tone: {{ p.color }}">
+    <div class="badge-icon">{{ p.icon or p.template_name[:2] }}</div>
+    <div>
+      <h1>{{ p.name }} <span class="status {{ p.status|replace(' ', '-') }}" style="vertical-align: middle">{{ p.status }}</span></h1>
+      <p>{{ p.template_name }} · <span class="mono">{{ p.version }}</span> · created {{ p.created_at[:16]|replace('T', ' ') }}</p>
+    </div>
+  </div>
+  <div class="toolbar" style="margin:0">
+    {% for l in p.links %}<a class="btn" href="{{ l.value }}" target="_blank" rel="noopener">{{ l.label }} ↗</a>{% endfor %}
+    <button class="btn" onclick="projectAction('{{ p.name }}', 'start', this)">Start</button>
+    <button class="btn" onclick="projectAction('{{ p.name }}', 'stop', this)">Stop</button>
+    <button class="btn" onclick="projectAction('{{ p.name }}', 'restart', this)">Restart</button>
+    <a class="btn" href="/api/projects/{{ p.name }}/export">Export</a>
+    <button class="btn danger" onclick="confirmRemove('{{ p.name }}')">Remove</button>
+  </div>
+</div>
+
+<div class="split">
+  <div class="stack-v">
+    <div class="panel">
+      <div class="panel-head"><h2>Connection details</h2></div>
+      <div class="panel-body" id="outputs" data-project="{{ p.name }}">
+        {% for o in outputs %}
+        <div class="out">
+          <div class="label">{{ o.label }}</div>
+          <div class="val" data-index="{{ o.index }}">{% if o.link %}<a href="{{ o.value }}" target="_blank" rel="noopener">{{ o.value }}</a>{% else %}{{ o.value }}{% endif %}</div>
+          <div class="btns">
+            {% if o.secret %}<button class="btn sm ghost" onclick="reveal(this, '{{ p.name }}', {{ o.index }})">Reveal</button>{% endif %}
+            <button class="btn sm" onclick="copyOutput(this, '{{ p.name }}', {{ o.index }}, {{ o.secret|tojson }})">Copy</button>
+          </div>
+        </div>
+        {% else %}<div class="dim">This template defines no connection details.</div>{% endfor %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Containers</h2></div>
+      <table class="t">
+        <thead><tr><th>Service</th><th>State</th><th>Image</th><th>Ports</th></tr></thead>
+        <tbody>
+          {% for c in p.containers %}
+          <tr>
+            <td><b>{{ c.service }}</b><div class="dim mono" style="font-size:11px">{{ c.name }}</div></td>
+            <td><span class="status {{ 'running' if c.state == 'running' and c.health != 'unhealthy' else c.health or c.state }}">{{ c.health or c.state }}</span></td>
+            <td class="mono" style="font-size:12px">{{ c.image }}</td>
+            <td class="mono dim" style="font-size:11.5px">{{ c.ports|replace(', ', '\n') }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="dim">No containers. Press <b>Start</b> to create them.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Files</h2></div>
+      <div class="panel-body mono dim" style="font-size:12px">~/.spinup/projects/{{ p.name }}/
+        <div class="muted" style="font-family: var(--sans); margin-top: 6px">Manage it from a terminal too:
+          <code>cd ~/.spinup/projects/{{ p.name }} &amp;&amp; docker compose ps</code></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack-v">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Logs</h2>
+        <div class="tabs">
+          <button class="btn sm" onclick="loadLogs('{{ p.name }}')">Refresh</button>
+        </div>
+      </div>
+      <div class="terminal" id="logs" style="height: 380px">Loading…</div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>docker-compose.yml</h2></div>
+      <pre class="code" id="compose-src">{{ compose }}</pre>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>loadLogs({{ p.name|tojson }}); highlight(document.getElementById('compose-src'));</script>{% endblock %}

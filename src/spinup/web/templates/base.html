@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}spinup{% endblock %} · spinup</title>
+  <link rel="stylesheet" href="/static/style.css?v={{ version }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2300c48c'/%3E%3Cpath d='M9 20a7 7 0 1 1 7 4' stroke='%2304140e' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M16 20l0 6 5-3z' fill='%2304140e'/%3E%3C/svg%3E">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#04140e" stroke-width="2.6" stroke-linecap="round">
+          <path d="M5 14a7 7 0 1 1 7 6"/><path d="M12 15v6l4-3z" fill="#04140e" stroke="none"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">spinup</div>
+        <div class="brand-sub">Container console</div>
+      </div>
+    </div>
+    <div class="nav-label">Workspace</div>
+    <nav class="nav">
+      <a href="/" class="{{ 'active' if nav == 'catalog' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Catalog
+      </a>
+      <a href="/installed" class="{{ 'active' if nav == 'installed' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/></svg>
+        Installed
+      </a>
+    </nav>
+    <div class="sidebar-foot">
+      spinup v{{ version }}<br>
+      <a href="https://docs.docker.com/compose/" target="_blank" rel="noopener">Compose docs</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumbs">{% block crumbs %}<b>spinup</b>{% endblock %}</div>
+      <div class="spacer"></div>
+      {% if docker.running %}
+        <div class="engine on" title="{{ docker.os }}">
+          <span class="dot"></span> Engine <b>running</b>
+          <span class="dim">·</span> {{ docker.version }} <span class="dim">·</span> {{ docker.arch }}
+          <span class="dim">·</span> {{ docker.cpus }} CPU <span class="dim">·</span> {{ docker.mem_gb }} GB
+        </div>
+      {% else %}
+        <div class="engine"><span class="dot"></span> Engine <b>offline</b></div>
+      {% endif %}
+    </header>
+    <main class="content">
+      {% if not docker.running %}
+        <div class="banner">
+          <div class="grow"><b>Docker engine is not reachable.</b>
+            <span class="muted">{{ docker.error }}</span></div>
+          <button class="btn primary" onclick="startDocker(this)">Start Docker Desktop</button>
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <div class="modal-bg" id="modal">
+    <div class="modal">
+      <div class="panel-head"><h2 id="modal-title">Confirm</h2></div>
+      <div class="panel-body" id="modal-body"></div>
+      <div class="foot">
+        <button class="btn ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn danger" id="modal-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+  <div id="toasts"></div>
+  <script src="/static/app.js?v={{ version }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

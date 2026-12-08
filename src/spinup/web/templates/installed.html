@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Installed{% endblock %}
+{% block crumbs %}<b>Installed</b>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Installed projects</h1>
+    <p>Everything spinup has set up on this machine.</p>
+  </div>
+  <a class="btn primary" href="/">+ New app</a>
+</div>
+
+{% set running = items|selectattr('status', 'equalto', 'running')|list|length %}
+<div class="stats">
+  <div class="stat"><div class="k">Projects</div><div class="v">{{ items|length }}</div></div>
+  <div class="stat"><div class="k">Running</div><div class="v" style="color: var(--accent)">{{ running }}</div></div>
+  <div class="stat"><div class="k">Stopped / other</div><div class="v">{{ items|length - running }}</div></div>
+  <div class="stat"><div class="k">Engine memory</div><div class="v">{{ docker.mem_gb if docker.running else '—' }} GB</div></div>
+</div>
+
+<div class="panel">
+  {% if items %}
+  <table class="t">
+    <thead><tr><th>Project</th><th>Status</th><th>Version</th><th>Ports</th><th>Created</th><th></th></tr></thead>
+    <tbody>
+      {% for p in items %}
+      <tr>
+        <td>
+          <a class="name" href="/installed/{{ p.name }}" style="--tone: {{ p.color }}; color: inherit">
+            <div class="badge-icon">{{ p.icon or p.template_name[:2] }}</div>
+            <div><b>{{ p.name }}</b><div class="dim" style="font-size:12px">{{ p.template_name }}</div></div>
+          </a>
+        </td>
+        <td><span class="status {{ p.status|replace(' ', '-') }}">{{ p.status }}</span></td>
+        <td class="mono">{{ p.version }}</td>
+        <td class="mono">{{ p.ports.values()|join(', ') }}{% if p.expose %} <span class="tag stack">LAN</span>{% endif %}</td>
+        <td class="dim">{{ p.created_at[:16]|replace('T', ' ') }}</td>
+        <td>
+          <div class="actions">
+            {% for l in p.links %}<a class="btn sm" href="{{ l.value }}" target="_blank" rel="noopener">{{ l.label }} ↗</a>{% endfor %}
+            {% if p.status in ('running', 'starting', 'unhealthy', 'partial') %}
+              <button class="btn sm" onclick="projectAction('{{ p.name }}', 'stop', this)">Stop</button>
+            {% else %}
+              <button class="btn sm" onclick="projectAction('{{ p.name }}', 'start', this)">Start</button>
+            {% endif %}
+            <a class="btn sm ghost" href="/installed/{{ p.name }}">Details</a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    <h2>Nothing installed yet</h2>
+    <p>Head to the catalog and spin up your first app.</p>
+    <a class="btn primary" href="/">Browse catalog</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

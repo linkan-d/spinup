@@ -1,0 +1,20 @@
+{
+  "name": "spinup",
+  "description": "Spin up ready-to-use Docker apps by asking Claude: databases, caches, brokers, stacks and even a Windows VM. Every install is validated, health-checked and safe by default.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Linkan Dash"
+  },
+  "license": "MIT",
+  "keywords": [
+    "docker",
+    "docker-compose",
+    "devtools",
+    "local-development",
+    "postgres",
+    "redis",
+    "windows-vm"
+  ],
+  "homepage": "https://github.com/linkan-d/spinup",
+  "repository": "https://github.com/linkan-d/spinup"
+}

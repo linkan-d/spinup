@@ -1,0 +1,36 @@
+id: rabbitmq
+name: RabbitMQ
+category: Messaging
+description: Message broker with the management web UI enabled.
+icon: RMQ
+color: "#ff6600"
+docs: https://hub.docker.com/_/rabbitmq
+versions: ["4-management", "3.13-management"]
+fields:
+  - { key: RABBITMQ_DEFAULT_USER, label: Username, default: app, pattern: "[a-zA-Z0-9_.-]{1,64}", help: "Letters, digits, ., - and _ only." }
+  - { key: RABBITMQ_DEFAULT_PASS, label: Password, secret: true, generate: true }
+ports:
+  - { key: AMQP_PORT, label: AMQP port, default: 5672 }
+  - { key: UI_PORT, label: Management UI port, default: 15672 }
+compose:
+  services:
+    rabbitmq:
+      image: rabbitmq:${VERSION}
+      restart: unless-stopped
+      environment:
+        RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+        RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+      ports: ["${BIND}:${AMQP_PORT}:5672", "${BIND}:${UI_PORT}:15672"]
+      volumes: ["data:/var/lib/rabbitmq"]
+      healthcheck:
+        test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+        interval: 10s
+        timeout: 10s
+        retries: 20
+        start_period: 20s
+  volumes:
+    data: {}
+outputs:
+  - { label: Management UI, value: "http://localhost:${UI_PORT}", link: true }
+  - { label: AMQP URL, value: "amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@localhost:${AMQP_PORT}/", secret: true }
+  - { label: Password, value: "${RABBITMQ_DEFAULT_PASS}", secret: true }
