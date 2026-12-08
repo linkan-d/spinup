@@ -16,7 +16,8 @@ def main() -> int:
 
         os.environ["SPINUP_HOME"] = home
         for tpl in load_catalog().all():
-            req = render.InstallRequest(template=tpl.id, project=tpl.id, version=tpl.versions[0])
+            req = render.InstallRequest(template=tpl.id, project=tpl.id, version=tpl.versions[0],
+                                        accept_permissions=True)
             v = render.validate_request(tpl, req, check_ports=False)
             if not v.ok:
                 print(f"✖ {tpl.id}: defaults don't validate: {v.errors}")

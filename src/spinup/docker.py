@@ -40,6 +40,7 @@ def docker_bin() -> str:
 def run(args: list[str], cwd: Path | None = None, timeout: float = 60) -> subprocess.CompletedProcess:
     return subprocess.run(
         [docker_bin(), *args], cwd=cwd, capture_output=True, text=True, timeout=timeout,
+        encoding="utf-8", errors="replace",
         env={**os.environ, "NO_COLOR": "1"},
     )
 
@@ -49,7 +50,7 @@ def stream(args: list[str], on_line: Callable[[str], None], cwd: Path | None = N
     """Run a docker command, sending each output line to on_line. Returns the exit code."""
     proc = subprocess.Popen(
         [docker_bin(), *args], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        text=True, bufsize=1, env={**os.environ, "NO_COLOR": "1"},
+        text=True, bufsize=1, encoding="utf-8", errors="replace", env={**os.environ, "NO_COLOR": "1"},
     )
     start = time.monotonic()
     assert proc.stdout is not None
